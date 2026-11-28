@@ -1,3 +1,5 @@
+import { red, yellow, green, brightCyan, cyan, blue } from "@std/fmt/colors";
+
 const coreTempDir = await getSensorPath("coretemp");
 const fanSpeedDir = await getSensorPath("applesmc");
 const cpuHistory: number[] = [];
@@ -42,14 +44,28 @@ function historyAddAndDrop(sensorHistory: number[], sensorData: number): void {
   sensorHistory.push(sensorData);
 }
 
+function tempColour(temp: number): (s: string) => string {
+  if (temp >= 90) return red;
+  if (temp >= 75) return yellow;
+  return green;
+}
+
+function fanColour(speed: number): (s: string) => string {
+  if (speed >= 3500) return blue;
+  if (speed >= 2000) return brightCyan;
+  return cyan;
+}
+
 function render(
   cpuValue: number[],
   fanValue: number[],
   errorValue: string | null,
 ): void {
+  const cpuColour = tempColour(cpuValue[cpuValue.length - 1]);
+  const rpmColour = fanColour(fanValue[fanValue.length - 1]);
   const lines: string[] = [
-    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH)} ${sparkline(cpuValue, 60, 105)}`,
-    `Fan ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH)} ${sparkline(fanValue, 1000, 6200)}`,
+    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, 60, 105)}`,
+    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, 1000, 6200)}`,
   ];
 
   if (errorValue != null) {
@@ -87,8 +103,9 @@ function formatLatest(
   historyWidth: number,
   unit: string,
   unitWidth: number,
+  colourFunction: (s: string) => string,
 ): string {
-  return `${String(history.at(-1) ?? "?").padStart(historyWidth)} ${unit.padEnd(unitWidth)}`;
+  return `${colourFunction(String(history.at(-1) ?? "?").padStart(historyWidth))} ${unit.padEnd(unitWidth)}`;
 }
 
 function sparkline(values: number[], min: number, max: number): string {

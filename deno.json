@@ -2,5 +2,8 @@
   "tasks": {
     "start": "deno run --allow-all main.ts",
     "check": "deno check main.ts"
+  },
+  "imports": {
+    "@std/fmt": "jsr:@std/fmt@^1.0.10"
   }
 }
