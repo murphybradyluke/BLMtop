@@ -1,4 +1,4 @@
-import { red, yellow, green, brightCyan, cyan, blue } from "@std/fmt/colors";
+import { gray, rgb24 } from "@std/fmt/colors";
 
 const coreTempDir = await getSensorPath("coretemp");
 const fanSpeedDir = await getSensorPath("applesmc");
@@ -8,6 +8,25 @@ let lastError: string | null = null;
 const WIDTH = 40;
 const VALUEWIDTH = 5;
 const UNITWIDTH = 4;
+const CPUMIN = 60;
+const CPUMAX = 105;
+const FANMIN = 1297;
+const FANMAX = 6199;
+const COLOURLO: RGB = { r: 57, g: 255, b: 0 };
+const COLOURMID: RGB = { r: 255, g: 246, b: 0 };
+const COLOURHI: RGB = { r: 249, g: 10, b: 0 };
+const CPU_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
+const FAN_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
+type RGB = {
+  r: number;
+  g: number;
+  b: number;
+};
+type Gradient = {
+  lo: RGB;
+  mid: RGB;
+  hi: RGB;
+};
 
 async function getCoreTemp(dir: string): Promise<number> {
   const rawTemp: string = await Deno.readTextFile(`${dir}/temp1_input`);
@@ -44,16 +63,39 @@ function historyAddAndDrop(sensorHistory: number[], sensorData: number): void {
   sensorHistory.push(sensorData);
 }
 
-function tempColour(temp: number): (s: string) => string {
-  if (temp >= 90) return red;
-  if (temp >= 75) return yellow;
-  return green;
+function lerp(start: number, end: number, t: number): number {
+  return start + (end - start) * t;
 }
 
-function fanColour(speed: number): (s: string) => string {
-  if (speed >= 3500) return blue;
-  if (speed >= 2000) return brightCyan;
-  return cyan;
+function lerpColour(a: RGB, b: RGB, t: number): RGB {
+  const lerpR = Math.round(lerp(a.r, b.r, t));
+  const lerpG = Math.round(lerp(a.g, b.g, t));
+  const lerpB = Math.round(lerp(a.b, b.b, t));
+  return {
+    r: lerpR,
+    g: lerpG,
+    b: lerpB,
+  };
+}
+
+function gradientColour(
+  value: number | undefined,
+  min: number,
+  max: number,
+  colourGrad: Gradient,
+): (s: string) => string {
+  if (value === undefined || Number.isNaN(value)) {
+    return gray;
+  }
+  const fraction = fractionHelper(value, min, max);
+  if (fraction < 0.5) {
+    const t1 = fraction * 2;
+    const coolColour = lerpColour(colourGrad.lo, colourGrad.mid, t1);
+    return (s) => rgb24(s, coolColour);
+  }
+  const t2 = (fraction - 0.5) * 2;
+  const warmColour = lerpColour(colourGrad.mid, colourGrad.hi, t2);
+  return (s) => rgb24(s, warmColour);
 }
 
 function render(
@@ -61,13 +103,22 @@ function render(
   fanValue: number[],
   errorValue: string | null,
 ): void {
-  const cpuColour = tempColour(cpuValue[cpuValue.length - 1]);
-  const rpmColour = fanColour(fanValue[fanValue.length - 1]);
+  const cpuColour = gradientColour(
+    cpuValue.at(-1),
+    CPUMIN,
+    CPUMAX,
+    CPU_COLOURS,
+  );
+  const rpmColour = gradientColour(
+    fanValue.at(-1),
+    FANMIN,
+    FANMAX,
+    FAN_COLOURS,
+  );
   const lines: string[] = [
-    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, 60, 105)}`,
-    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, 1000, 6200)}`,
+    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, CPUMIN, CPUMAX)}`,
+    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, FANMAX)}`,
   ];
-
   if (errorValue != null) {
     lines.push(errorValue);
   }
@@ -108,6 +159,19 @@ function formatLatest(
   return `${colourFunction(String(history.at(-1) ?? "?").padStart(historyWidth))} ${unit.padEnd(unitWidth)}`;
 }
 
+function fractionHelper(value: number, min: number, max: number): number {
+  const range = max - min;
+  if (value <= min) {
+    // this handles min === max
+    return 0;
+  } else if (value > max) {
+    return 1;
+  } else {
+    const position = (value - min) / range;
+    return position;
+  }
+}
+
 function sparkline(values: number[], min: number, max: number): string {
   const range = max - min;
   const chars = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
@@ -128,6 +192,7 @@ function sparkline(values: number[], min: number, max: number): string {
   }
   return bars.join("");
 }
+
 function clearOnQuit(): void {
   clearInterval(intervalId);
   console.log(`\x1b[?1049l\x1b[?25h`);
