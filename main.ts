@@ -1,6 +1,13 @@
 import type { RGB, Gradient } from "./colour.ts";
+import type { Sensor } from "./sensors.ts";
 import { gradientColour } from "./colour.ts";
-import { getSensorPath, fetchData, getFanMax } from "./sensors.ts";
+import {
+  getSensorPath,
+  fetchData,
+  getValueMax,
+  fromMilli,
+  asIs,
+} from "./sensors.ts";
 import {
   formatLatest,
   sparkline,
@@ -27,7 +34,43 @@ const CPU_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
 const FAN_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
 const coreTempDir = await getSensorPath("coretemp");
 const fanSpeedDir = await getSensorPath("applesmc");
-const fanMax = await getFanMax(fanSpeedDir).catch(() => FANMAX);
+const fanMax = await getValueMax(fanSpeedDir, "fan1_max").catch(() => FANMAX);
+const sensors: Sensor[] = [
+  {
+    label: "CPU",
+    hwmonName: "coretemp",
+    file: "temp1_input",
+    convert: fromMilli,
+    unit: "\u00b0C",
+    min: CPUMIN,
+    max: CPUMAX,
+    colours: CPU_COLOURS,
+    history: cpuHistory,
+    showPercent: false,
+  },
+  {
+    label: "FAN",
+    hwmonName: "applesmc",
+    file: "fan1_input",
+    convert: asIs,
+    unit: "rpm",
+    min: FANMIN,
+    max: FANMAX,
+    colours: FAN_COLOURS,
+    history: fanHistory,
+    maxFile: "fan1_max",
+    showPercent: true,
+  },
+];
+
+for (const sensor of sensors) {
+  sensor.dir = await getSensorPath(sensor.hwmonName);
+  if (sensor.maxFile !== undefined) {
+    sensor.max = await getValueMax(sensor.dir, sensor.maxFile)
+      .then(sensor.convert)
+      .catch(() => sensor.max);
+  }
+}
 
 function render(
   cpuValue: number[],
