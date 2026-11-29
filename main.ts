@@ -116,8 +116,8 @@ function render(
     FAN_COLOURS,
   );
   const lines: string[] = [
-    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, CPUMIN, CPUMAX)}`,
-    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, FANMAX)}`,
+    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, CPUMIN, CPUMAX, CPU_COLOURS)}`,
+    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, FANMAX, FAN_COLOURS)}`,
   ];
   if (errorValue != null) {
     lines.push(errorValue);
@@ -172,23 +172,23 @@ function fractionHelper(value: number, min: number, max: number): number {
   }
 }
 
-function sparkline(values: number[], min: number, max: number): string {
-  const range = max - min;
+function sparkline(
+  values: number[],
+  min: number,
+  max: number,
+  gradient: Gradient,
+): string {
   const chars = ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"];
   const bars = [];
   for (const value of values) {
+    const fraction = fractionHelper(value, min, max);
+    const colour = gradientColour(value, min, max, gradient);
     if (Number.isNaN(value)) {
-      bars.push("?");
-    } else if (value <= min) {
-      // this handles min === max
-      bars.push(chars[0]);
-    } else if (value > max) {
-      bars.push(chars[chars.length - 1]);
-    } else {
-      const position = (value - min) / range;
-      const index = Math.floor(position * 8);
-      bars.push(chars[Math.min(index, chars.length - 1)]);
+      bars.push(colour("?"));
+      continue;
     }
+    const index = Math.floor(fraction * 8);
+    bars.push(colour(chars[Math.min(index, chars.length - 1)]));
   }
   return bars.join("");
 }
@@ -203,3 +203,12 @@ console.log(`\x1b[?1049h\x1b[?25l`);
 const intervalId = pollData();
 
 Deno.addSignalListener("SIGINT", clearOnQuit);
+
+//else if (value <= min) {
+// this handles min === max
+//  bars.push(gradientColour(value, min, max, gradient)(chars[0]));
+//} else if (value > max) {
+//  bars.push(
+//    gradientColour(value, min, max, gradient)(chars[chars.length - 1]),
+//  );
+//} else {
