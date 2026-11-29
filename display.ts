@@ -28,9 +28,9 @@ export function sparkline(
 export function statsDisplay(values: number[]): string {
   const stats = windowStats(values);
   if (stats === undefined) {
-    return `MIN: ${"?".padEnd(5)} MAX: ${"?".padEnd(5)} AVG: ${"?".padEnd(5)}`;
+    return `LOW: ${"?".padEnd(5)} HI: ${"?".padEnd(5)} AVG: ${"?".padEnd(5)}`;
   }
-  return `MIN: ${stats.min.toFixed(0).padEnd(5)} MAX: ${stats.max.toFixed(0).padEnd(5)} AVG: ${stats.avg.toFixed(0).padEnd(5)}`;
+  return `LOW: ${stats.min.toFixed(0).padEnd(5)} HI: ${stats.max.toFixed(0).padEnd(5)} AVG: ${stats.avg.toFixed(0).padEnd(5)}`;
 }
 
 export function formatLatest(
@@ -41,4 +41,17 @@ export function formatLatest(
   colourFunction: (s: string) => string,
 ): string {
   return `${colourFunction(String(history.at(-1) ?? "?").padStart(historyWidth))} ${unit.padEnd(unitWidth)}`;
+}
+
+export function getValuePercent(
+  history: number[],
+  minimum: number,
+  maximum: number,
+): string {
+  const latest = history.at(-1);
+  if (latest === undefined || !Number.isFinite(latest)) {
+    return "?".padEnd(3);
+  }
+  const fraction = fractionHelper(latest, minimum, maximum);
+  return String(Math.round(fraction * 100)).padEnd(3);
 }

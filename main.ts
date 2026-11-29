@@ -1,11 +1,14 @@
 import type { RGB, Gradient } from "./colour.ts";
 import { gradientColour } from "./colour.ts";
-import { getSensorPath, fetchData } from "./sensors.ts";
-import { formatLatest, sparkline, statsDisplay } from "./display.ts";
+import { getSensorPath, fetchData, getFanMax } from "./sensors.ts";
+import {
+  formatLatest,
+  sparkline,
+  statsDisplay,
+  getValuePercent,
+} from "./display.ts";
 import { historyAddAndDrop } from "./history.ts";
 
-const coreTempDir = await getSensorPath("coretemp");
-const fanSpeedDir = await getSensorPath("applesmc");
 const cpuHistory: number[] = [];
 const fanHistory: number[] = [];
 let lastError: string | null = null;
@@ -15,12 +18,16 @@ const UNITWIDTH = 4;
 const CPUMIN = 60;
 const CPUMAX = 105;
 const FANMIN = 1297;
+// constant as backup for failed fanMax
 const FANMAX = 6199;
 const COLOURLO: RGB = { r: 57, g: 255, b: 0 };
 const COLOURMID: RGB = { r: 255, g: 246, b: 0 };
 const COLOURHI: RGB = { r: 249, g: 10, b: 0 };
 const CPU_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
 const FAN_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
+const coreTempDir = await getSensorPath("coretemp");
+const fanSpeedDir = await getSensorPath("applesmc");
+const fanMax = await getFanMax(fanSpeedDir).catch(() => FANMAX);
 
 function render(
   cpuValue: number[],
@@ -36,17 +43,16 @@ function render(
   const rpmColour = gradientColour(
     fanValue.at(-1),
     FANMIN,
-    FANMAX,
+    fanMax,
     FAN_COLOURS,
   );
   const lines: string[] = [
     `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, CPUMIN, CPUMAX, CPU_COLOURS, WIDTH)}  ${statsDisplay(cpuValue)}`,
-    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, FANMAX, FAN_COLOURS, WIDTH)}  ${statsDisplay(fanValue)}`,
+    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, fanMax, FAN_COLOURS, WIDTH)}  ${statsDisplay(fanValue)} % FAN: ${getValuePercent(fanValue, FANMIN, fanMax)}`,
   ];
   if (errorValue != null) {
     lines.push(errorValue);
   }
-
   const message = lines.join("\n");
   console.log(`\x1b[2J\x1b[H${message}`);
 }

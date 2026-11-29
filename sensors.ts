@@ -8,16 +8,25 @@ export async function getSensorPath(nameText: string): Promise<string> {
   throw new Error(`${nameText} not found`);
 }
 
+export async function readNumber(dir: string, file: string): Promise<number> {
+  const rawReading: string = await Deno.readTextFile(`${dir}/${file}`);
+  const trimReading: number = Number(rawReading.trim());
+  return trimReading;
+}
+
 export async function getCoreTemp(dir: string): Promise<number> {
-  const rawTemp: string = await Deno.readTextFile(`${dir}/temp1_input`);
-  const tempInCelsius: number = Number(rawTemp.trim()) / 1000;
-  return tempInCelsius;
+  const tempInCelsius = await readNumber(dir, "temp1_input");
+  return tempInCelsius / 1000;
 }
 
 export async function getFanSpeed(dir: string): Promise<number> {
-  const rawSpeed: string = await Deno.readTextFile(`${dir}/fan1_input`);
-  const fanInRPM: number = Number(rawSpeed.trim());
+  const fanInRPM = await readNumber(dir, "fan1_input");
   return fanInRPM;
+}
+
+export async function getFanMax(dir: string): Promise<number> {
+  const maxInRPM = await readNumber(dir, "fan1_max");
+  return maxInRPM;
 }
 
 export const fetchData = async (tempDir: string, fanDir: string) => {
