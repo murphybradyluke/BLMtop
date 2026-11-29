@@ -56,7 +56,7 @@ Same rule as above: each step should run before you start the next one.
 
 - [x] **8. Colour.** Temperature green below 68°C, yellow up to 90°C, red above (macfan's thresholds).
       (Hint: ANSI colour codes, or `@std/fmt/colors`.)
-- [ ] **9. Window stats.** Show min / max / average over the history next to each sparkline.
+- [x] **9. Window stats.** Show min / max / average over the history next to each sparkline.
 - [ ] **10. Fan as % of max.** Read `fan1_max` once at startup and show the fan as a percentage too.
 - [ ] **11. More sensors.** Add the NVMe drive temp and battery temp (`nvme`, `BAT0`).
       What has to change so adding a sensor is one line, not a copy-pasted function?

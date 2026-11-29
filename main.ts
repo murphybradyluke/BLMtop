@@ -1,7 +1,7 @@
 import type { RGB, Gradient } from "./colour.ts";
 import { gradientColour } from "./colour.ts";
 import { getSensorPath, fetchData } from "./sensors.ts";
-import { formatLatest, sparkline } from "./display.ts";
+import { formatLatest, sparkline, statsDisplay } from "./display.ts";
 import { historyAddAndDrop } from "./history.ts";
 
 const coreTempDir = await getSensorPath("coretemp");
@@ -40,8 +40,8 @@ function render(
     FAN_COLOURS,
   );
   const lines: string[] = [
-    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, CPUMIN, CPUMAX, CPU_COLOURS)}`,
-    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, FANMAX, FAN_COLOURS)}`,
+    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, CPUMIN, CPUMAX, CPU_COLOURS, WIDTH)}  ${statsDisplay(cpuValue)}`,
+    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, FANMAX, FAN_COLOURS, WIDTH)}  ${statsDisplay(fanValue)}`,
   ];
   if (errorValue != null) {
     lines.push(errorValue);
