@@ -92,3 +92,26 @@ Same rule as above: each step should run before you start the next one.
       Replace this planning README with it; the checklist can move to `PLAN.md`.
 
 Not every step is required. If one turns into a rabbit hole, skip it.
+
+## Optional future development ideas
+
+For after the Linux version is finished.
+
+- [ ] **macOS support.** macOS has no `/sys/class/hwmon`; the readings live in Apple's SMC.
+      Ways in, easiest first:
+      - `sudo powermetrics --samplers smc` (built in, Intel Macs): prints CPU die temp and fan RPM
+        as text to parse. Needs `sudo`, and probably doesn't report fan max.
+      - A third-party SMC tool (e.g. `smc` from smcFanControl): reads keys like `F0Ac` (fan speed)
+        and `F0Mx` (fan max).
+      - IOKit through Deno's FFI (`Deno.dlopen`): no dependencies or `sudo`, but a rabbit hole.
+
+      Builds on step 19: once "a sensor" has a defined shape, macOS is a second real implementation.
+      Things to figure out: picking Linux vs macOS (`Deno.build.os`), running an outside command
+      (`Deno.Command` and its permission), and what to do when `sudo` is needed.
+- [ ] **Fake sensor folder.** Make the `/sys/class/hwmon/` base path configurable (a flag or an
+      environment variable), and add a folder to the repo laid out the same way (`hwmon0/name`
+      containing `coretemp`, a `temp1_input` with a number, and so on). Then the real
+      file-reading code runs on a machine with no sensors, without needing a VM, since VMs don't
+      expose the host's sensors anyway. How could the numbers change over time so the sparkline
+      moves? Different from step 19: this tests the real file reading, while passing a function in
+      is simpler for unit tests.
