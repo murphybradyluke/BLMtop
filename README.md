@@ -58,7 +58,7 @@ Same rule as above: each step should run before you start the next one.
       (Hint: ANSI colour codes, or `@std/fmt/colors`.)
 - [x] **9. Window stats.** Show min / max / average over the history next to each sparkline.
 - [x] **10. Fan as % of max.** Read `fan1_max` once at startup and show the fan as a percentage too.
-- [ ] **11. More sensors.** Add the NVMe drive temp and battery temp (`nvme`, `BAT0`).
+- [x] **11. More sensors.** Add the NVMe drive temp and battery temp (`nvme`, `BAT0`).
       What has to change so adding a sensor is one line, not a copy-pasted function?
 
 **Make it configurable**

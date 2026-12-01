@@ -19,11 +19,17 @@ const CPUMAX = 105;
 const FANMIN = 1297;
 // fallback if fan1_max can't be read
 const FANMAX = 6199;
+const NVMEMIN = 30;
+const NVMEMAX = 89.85;
+const BATTMIN = 20;
+const BATTMAX = 60;
 const COLOURLO: RGB = { r: 57, g: 255, b: 0 };
 const COLOURMID: RGB = { r: 255, g: 246, b: 0 };
 const COLOURHI: RGB = { r: 249, g: 10, b: 0 };
 const CPU_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
 const FAN_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
+const NVME_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
+const BATT_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
 const sensors: Sensor[] = [
   {
     label: "CPU",
@@ -50,7 +56,33 @@ const sensors: Sensor[] = [
     maxFile: "fan1_max",
     showPercent: true,
   },
+  {
+    label: "NVMe",
+    hwmonName: "nvme",
+    file: "temp1_input",
+    convert: fromMilli,
+    unit: "\u00b0C",
+    min: NVMEMIN,
+    max: NVMEMAX,
+    colours: NVME_COLOURS,
+    history: [],
+    maxFile: "temp1_max",
+    showPercent: false,
+  },
+  {
+    label: "BATT",
+    hwmonName: "BAT0",
+    file: "temp1_input",
+    convert: fromMilli,
+    unit: "\u00b0C",
+    min: BATTMIN,
+    max: BATTMAX,
+    colours: BATT_COLOURS,
+    history: [],
+    showPercent: false,
+  },
 ];
+const LABELWIDTH = Math.max(...sensors.map((s) => s.label.length));
 
 for (const sensor of sensors) {
   try {
@@ -68,7 +100,9 @@ for (const sensor of sensors) {
 function render(sensors: Sensor[], errorValue: string | null): void {
   const lines: string[] = [];
   for (const sensor of sensors) {
-    lines.push(formatSensorLine(sensor, VALUEWIDTH, WIDTH, UNITWIDTH));
+    lines.push(
+      formatSensorLine(sensor, VALUEWIDTH, WIDTH, UNITWIDTH, LABELWIDTH),
+    );
   }
   if (errorValue != null) {
     lines.push(errorValue);

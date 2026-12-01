@@ -41,7 +41,10 @@ export function formatLatest(
   unitWidth: number,
   colourFunction: (s: string) => string,
 ): string {
-  return `${colourFunction(String(history.at(-1) ?? "?").padStart(historyWidth))} ${unit.padEnd(unitWidth)}`;
+  const latest = history.at(-1);
+  const text =
+    latest !== undefined && !Number.isNaN(latest) ? latest.toFixed(0) : "?";
+  return `${colourFunction(text.padStart(historyWidth))} ${unit.padEnd(unitWidth)}`;
 }
 
 export function getValuePercent(
@@ -62,8 +65,9 @@ export function formatSensorLine(
   sensorWidth: number,
   sparkLineWidth: number,
   unitWidth: number,
+  labelWidth: number,
 ): string {
-  let line = `${sensor.label} ${formatLatest(
+  let line = `${sensor.label.padEnd(labelWidth)} ${formatLatest(
     sensor.history,
     sensorWidth,
     sensor.unit,
