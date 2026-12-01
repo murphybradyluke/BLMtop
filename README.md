@@ -1,6 +1,7 @@
 # BLMtop
 
-My first "self" guided project for Boot.dev. After installing Omarchy (Arch Linux) on my 2015 MacBook Pro, the usual fan daemon, mbpfan, couldn't find the fan on the newer kernel. It was replaced by Claude with a small custom script that drives the fan through the applesmc hwmon files. That script had a couple of hiccups (the fan sticking high at idle, and missing its start at boot), and I wanted an easy way to watch the CPU temperature and fan speed and see whether the fan was keeping up. Building BLMtop was a way to learn how Linux exposes those sensors and to have that view in a terminal. I then added a few extra sensors for practice (NVMe and battery temp). 
+  My first "self" guided project for Boot.dev. After installing Omarchy (Arch Linux) on my 2015 MacBook Pro, the usual fan daemon, mbpfan, couldn't find the fan on the newer kernel. It was replaced by Claude with a small custom script that drives the fan through the applesmc hwmon files. That script had a couple of hiccups (the fan sticking high at idle, and missing its start at boot), and I wanted an easy way to watch the CPU temperature and fan speed and see whether the fan was keeping up. Building BLMtop was a way to learn how Linux exposes those sensors and to have that view in a terminal. I then added a few extra sensors for practice (NVMe and battery temp). 
+  Programming the sparkline to update and represent the values once per second was a fun challenge. Getting the colour gradients to work for the values as well as the sparkline was another fun one.  
 
 ![BLMtop showing CPU, fan, NVMe and battery sparklines during a short burst of CPU load](docs/screenshot.png)
 
