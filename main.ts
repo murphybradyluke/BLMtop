@@ -1,23 +1,15 @@
 import type { RGB, Gradient } from "./colour.ts";
 import type { Sensor } from "./sensors.ts";
-import { gradientColour } from "./colour.ts";
 import {
   getSensorPath,
-  fetchData,
   getValueMax,
   fromMilli,
   asIs,
+  readSensor,
 } from "./sensors.ts";
-import {
-  formatLatest,
-  sparkline,
-  statsDisplay,
-  getValuePercent,
-} from "./display.ts";
+import { formatSensorLine } from "./display.ts";
 import { historyAddAndDrop } from "./history.ts";
 
-const cpuHistory: number[] = [];
-const fanHistory: number[] = [];
 let lastError: string | null = null;
 const WIDTH = 40;
 const VALUEWIDTH = 5;
@@ -25,16 +17,13 @@ const UNITWIDTH = 4;
 const CPUMIN = 60;
 const CPUMAX = 105;
 const FANMIN = 1297;
-// constant as backup for failed fanMax
+// fallback if fan1_max can't be read
 const FANMAX = 6199;
 const COLOURLO: RGB = { r: 57, g: 255, b: 0 };
 const COLOURMID: RGB = { r: 255, g: 246, b: 0 };
 const COLOURHI: RGB = { r: 249, g: 10, b: 0 };
 const CPU_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
 const FAN_COLOURS: Gradient = { lo: COLOURLO, mid: COLOURMID, hi: COLOURHI };
-const coreTempDir = await getSensorPath("coretemp");
-const fanSpeedDir = await getSensorPath("applesmc");
-const fanMax = await getValueMax(fanSpeedDir, "fan1_max").catch(() => FANMAX);
 const sensors: Sensor[] = [
   {
     label: "CPU",
@@ -45,7 +34,7 @@ const sensors: Sensor[] = [
     min: CPUMIN,
     max: CPUMAX,
     colours: CPU_COLOURS,
-    history: cpuHistory,
+    history: [],
     showPercent: false,
   },
   {
@@ -57,42 +46,30 @@ const sensors: Sensor[] = [
     min: FANMIN,
     max: FANMAX,
     colours: FAN_COLOURS,
-    history: fanHistory,
+    history: [],
     maxFile: "fan1_max",
     showPercent: true,
   },
 ];
 
 for (const sensor of sensors) {
-  sensor.dir = await getSensorPath(sensor.hwmonName);
-  if (sensor.maxFile !== undefined) {
-    sensor.max = await getValueMax(sensor.dir, sensor.maxFile)
-      .then(sensor.convert)
-      .catch(() => sensor.max);
+  try {
+    sensor.dir = await getSensorPath(sensor.hwmonName);
+    if (sensor.maxFile !== undefined) {
+      sensor.max = await getValueMax(sensor.dir, sensor.maxFile)
+        .then(sensor.convert)
+        .catch(() => sensor.max);
+    }
+  } catch {
+    sensor.dir = undefined;
   }
 }
 
-function render(
-  cpuValue: number[],
-  fanValue: number[],
-  errorValue: string | null,
-): void {
-  const cpuColour = gradientColour(
-    cpuValue.at(-1),
-    CPUMIN,
-    CPUMAX,
-    CPU_COLOURS,
-  );
-  const rpmColour = gradientColour(
-    fanValue.at(-1),
-    FANMIN,
-    fanMax,
-    FAN_COLOURS,
-  );
-  const lines: string[] = [
-    `CPU ${formatLatest(cpuValue, VALUEWIDTH, "\u00B0C", UNITWIDTH, cpuColour)} ${sparkline(cpuValue, CPUMIN, CPUMAX, CPU_COLOURS, WIDTH)}  ${statsDisplay(cpuValue)}`,
-    `FAN ${formatLatest(fanValue, VALUEWIDTH, "rpm", UNITWIDTH, rpmColour)} ${sparkline(fanValue, FANMIN, fanMax, FAN_COLOURS, WIDTH)}  ${statsDisplay(fanValue)} % FAN: ${getValuePercent(fanValue, FANMIN, fanMax)}`,
-  ];
+function render(sensors: Sensor[], errorValue: string | null): void {
+  const lines: string[] = [];
+  for (const sensor of sensors) {
+    lines.push(formatSensorLine(sensor, VALUEWIDTH, WIDTH, UNITWIDTH));
+  }
   if (errorValue != null) {
     lines.push(errorValue);
   }
@@ -100,26 +77,27 @@ function render(
   console.log(`\x1b[2J\x1b[H${message}`);
 }
 
-async function tick() {
-  try {
-    const { coreTemp, fanSpeed } = await fetchData(coreTempDir, fanSpeedDir);
-    historyAddAndDrop(cpuHistory, coreTemp, WIDTH);
-    historyAddAndDrop(fanHistory, fanSpeed, WIDTH);
-    lastError = null;
-  } catch (e) {
-    const timestamp: string = new Date().toLocaleTimeString();
-    if (e instanceof Error) {
-      lastError = `${timestamp}: ${e.message}`;
-    } else {
-      lastError = `${timestamp}: ${String(e)}`;
+async function tick(sensors: Sensor[]) {
+  lastError = null;
+  for (const sensor of sensors) {
+    try {
+      const reading = await readSensor(sensor);
+      historyAddAndDrop(sensor.history, reading, WIDTH);
+    } catch (e) {
+      const timestamp: string = new Date().toLocaleTimeString();
+      if (e instanceof Error) {
+        lastError = `${timestamp}: ${e.message}`;
+      } else {
+        lastError = `${timestamp}: ${String(e)}`;
+      }
     }
   }
-  render(cpuHistory, fanHistory, lastError);
+  render(sensors, lastError);
 }
 
 const pollData = () => {
-  tick();
-  return setInterval(tick, 1000);
+  tick(sensors);
+  return setInterval(() => tick(sensors), 1000);
 };
 
 function clearOnQuit(): void {

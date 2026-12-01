@@ -1,6 +1,7 @@
 import { fractionHelper } from "./math.ts";
 import { gradientColour, Gradient } from "./colour.ts";
 import { windowStats } from "./history.ts";
+import type { Sensor } from "./sensors.ts";
 
 export function sparkline(
   values: number[],
@@ -54,4 +55,28 @@ export function getValuePercent(
   }
   const fraction = fractionHelper(latest, minimum, maximum);
   return String(Math.round(fraction * 100)).padEnd(3);
+}
+
+export function formatSensorLine(
+  sensor: Sensor,
+  sensorWidth: number,
+  sparkLineWidth: number,
+  unitWidth: number,
+): string {
+  let line = `${sensor.label} ${formatLatest(
+    sensor.history,
+    sensorWidth,
+    sensor.unit,
+    unitWidth,
+    gradientColour(
+      sensor.history.at(-1),
+      sensor.min,
+      sensor.max,
+      sensor.colours,
+    ),
+  )} ${sparkline(sensor.history, sensor.min, sensor.max, sensor.colours, sparkLineWidth)}  ${statsDisplay(sensor.history)}`;
+  if (sensor.showPercent) {
+    line += `% ${sensor.label}: ${getValuePercent(sensor.history, sensor.min, sensor.max)}`;
+  }
+  return line;
 }

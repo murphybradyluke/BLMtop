@@ -42,16 +42,6 @@ export async function readSensor(sensor: Sensor): Promise<number> {
   return sensor.convert(sensorReading);
 }
 
-export async function getCoreTemp(dir: string): Promise<number> {
-  const tempInCelsius = await readNumber(dir, "temp1_input");
-  return tempInCelsius / 1000;
-}
-
-export async function getFanSpeed(dir: string): Promise<number> {
-  const fanInRPM = await readNumber(dir, "fan1_input");
-  return fanInRPM;
-}
-
 export async function getValueMax(
   dir: string,
   maxfile: string,
@@ -59,9 +49,3 @@ export async function getValueMax(
   const max = await readNumber(dir, maxfile);
   return max;
 }
-
-export const fetchData = async (tempDir: string, fanDir: string) => {
-  const coreTemp = await getCoreTemp(tempDir);
-  const fanSpeed = await getFanSpeed(fanDir);
-  return { coreTemp, fanSpeed };
-};
