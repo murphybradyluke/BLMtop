@@ -1,14 +1,10 @@
 # BLMtop
 
-A small terminal tool that shows the MacBook's CPU temperature and fan speed
-as live sparklines, like this:
+My first "self" guided project for Boot.dev. After installing Omarchy (Arch Linux) on my 2015 MacBook Pro, the usual fan daemon, mbpfan, couldn't find the fan on the newer kernel. It was replaced by Claude with a small custom script that drives the fan through the applesmc hwmon files. That script had a couple of hiccups (the fan sticking high at idle, and missing its start at boot), and I wanted an easy way to watch the CPU temperature and fan speed and see whether the fan was keeping up. Building BLMtop was a way to learn how Linux exposes those sensors and to have that view in a terminal. I then added a few extra sensors for practice (NVMe and battery temp). 
 
-```
-CPU  71°C  ▃▃▄▄▅▆▆▇▇▆▅▅▄▃▃▂
-Fan 3200rpm ▁▁▁▂▃▄▅▆▆▆▅▄▄▃▂▂
-```
+![BLMtop showing CPU, fan, NVMe and battery sparklines during a short burst of CPU load](docs/screenshot.png)
 
-Written by hand for practice. Claude gives hints and reviews; it doesn't write the code.
+This project was written by hand with some hints, guidance, and reviews by Claude. It doesn't write the code.
 
 ## Where the numbers live
 
@@ -27,77 +23,38 @@ Each `hwmonN` folder has a file called `name`. The **text inside** that file
 | Fan speed        | `applesmc`     | `fan1_input`                         | RPM                           |
 | Fan maximum      | `applesmc`     | `fan1_max`                           | RPM (6199)                    |
 
-The `N` in `hwmonN` can change between boots, so look folders up by `name`
+The `N` in `hwmonN` can change between boots, so you have to look folders up by `name`
 rather than hard-coding `hwmon5`.
 
-Try it in a shell first: `grep . /sys/class/hwmon/hwmon*/name` shows each folder and its name.
-
-## Steps
-
-Each step should run and print something before you start the next one.
-
-- [x] **1. Read one number.** Read the CPU temp file, turn it into a number of degrees, print it.
-      (Hint: `Deno.readTextFile`, then trim and parse.)
-- [x] **2. Find sensors by name.** Write a function that takes a name like `"coretemp"` and returns
-      the folder path. (Hint: `Deno.readDir("/sys/class/hwmon")`.) What should it do if the name isn't there?
-- [x] **3. Poll.** Print temp and fan once a second. (Hint: `setInterval`, or an `async` loop with a sleep.)
-- [x] **4. Sparkline function.** Write `sparkline(values: number[], min: number, max: number): string`
-      using the characters `▁▂▃▄▅▆▇█`. Test it on a hard-coded array before wiring it up.
-- [x] **5. History.** Keep the last 40 readings of each in an array. Drop the oldest when it's full.
-- [x] **6. Redraw in place.** Instead of scrolling, redraw the same two lines each tick.
-      (Hint: ANSI escape codes. `\x1b[2J\x1b[H` clears and moves to the top.)
-- [x] **7. Quit cleanly.** Ctrl+C should leave the terminal tidy.
-
-## Growing it into the Boot.dev personal project (~40 hours)
-
-Same rule as above: each step should run before you start the next one.
-
-**Make the display useful**
-
-- [x] **8. Colour.** Temperature green below 68°C, yellow up to 90°C, red above (macfan's thresholds).
-      (Hint: ANSI colour codes, or `@std/fmt/colors`.)
-- [x] **9. Window stats.** Show min / max / average over the history next to each sparkline.
-- [x] **10. Fan as % of max.** Read `fan1_max` once at startup and show the fan as a percentage too.
-- [x] **11. More sensors.** Add the NVMe drive temp and battery temp (`nvme`, `BAT0`).
-      What has to change so adding a sensor is one line, not a copy-pasted function?
+Some possible future directions:
 
 **Make it configurable**
 
-- [ ] **12. Command-line flags.** `--interval 2`, `--width 60`, `--sensors cpu,fan`.
+- **Command-line flags.** `--interval 2`, `--width 60`, `--sensors cpu,fan`.
       (Hint: `Deno.args`, or `parseArgs` from `@std/cli`.) What happens with `--interval banana`?
-- [ ] **13. `--help`.** Print usage and exit.
-- [ ] **14. `--once` mode.** Print one compact line and exit, so the Omarchy bar could run it.
+- **`--help`.** Print usage and exit.
+- **`--once` mode.** Print one compact line and exit, so the Omarchy bar could run it.
 
 **Make it save and compare**
 
-- [ ] **15. CSV logging.** `--log thermal.csv` appends a timestamped row each tick.
-- [ ] **16. Replay.** `fanspark replay thermal.csv` draws sparklines from a saved log instead of live sensors.
+- **CSV logging.** `--log thermal.csv` appends a timestamped row each tick.
+- **Replay.** `fanspark replay thermal.csv` draws sparklines from a saved log instead of live sensors.
       (Your `fetchData` / `sparkline` split pays off here.)
-- [ ] **17. Compare runs.** Summarise two CSVs side by side, e.g. a fresh run against
+- **Compare runs.** Summarise two CSVs side by side, e.g. a fresh run against
       `~/thermal-baseline/before-2026-10-03-2116.csv`. Check that file's columns first.
 
 **Make it solid**
 
-- [ ] **18. Tests.** `deno test` for `sparkline()` (the edge cases you already found: clamping,
+- **Tests.** `deno test` for `sparkline()` (the edge cases you already found: clamping,
       `min === max`, `NaN`, empty array) and for the CSV parsing.
-- [ ] **19. Fake sensors.** Let tests or a `--demo` flag use made-up readings, so it runs on a
+- **Fake sensors.** Let tests or a `--demo` flag use made-up readings, so it runs on a
       machine without `applesmc`. (Hint: pass the "read a sensor" function in, instead of calling
       `Deno.readTextFile` directly.)
-- [ ] **20. Install it.** `deno compile` into a single `fanspark` binary and put it on your PATH.
+- **Install it.** `deno compile` into a single `fanspark` binary and put it on your PATH.
 
-**Finish**
+For after the Linux version is finished:
 
-- [ ] **21. Write the real README** for Boot.dev, in your own words: what it does, why you built it
-      (the fan saga), how to install and run it (including why it needs `--allow-all`), and a screenshot or GIF.
-      Replace this planning README with it; the checklist can move to `PLAN.md`.
-
-Not every step is required. If one turns into a rabbit hole, skip it.
-
-## Optional future development ideas
-
-For after the Linux version is finished.
-
-- [ ] **macOS support.** macOS has no `/sys/class/hwmon`; the readings live in Apple's SMC.
+- **macOS support.** macOS has no `/sys/class/hwmon`; the readings live in Apple's SMC.
       Ways in, easiest first:
       - `sudo powermetrics --samplers smc` (built in, Intel Macs): prints CPU die temp and fan RPM
         as text to parse. Needs `sudo`, and probably doesn't report fan max.
@@ -108,7 +65,8 @@ For after the Linux version is finished.
       Builds on step 19: once "a sensor" has a defined shape, macOS is a second real implementation.
       Things to figure out: picking Linux vs macOS (`Deno.build.os`), running an outside command
       (`Deno.Command` and its permission), and what to do when `sudo` is needed.
-- [ ] **Fake sensor folder.** Make the `/sys/class/hwmon/` base path configurable (a flag or an
+
+- **Fake sensor folder.** Make the `/sys/class/hwmon/` base path configurable (a flag or an
       environment variable), and add a folder to the repo laid out the same way (`hwmon0/name`
       containing `coretemp`, a `temp1_input` with a number, and so on). Then the real
       file-reading code runs on a machine with no sensors, without needing a VM, since VMs don't
